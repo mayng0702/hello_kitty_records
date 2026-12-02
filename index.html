@@ -1,0 +1,810 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hello Kitty 好習慣集點與零用錢小管家</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Tone.js 產生可愛音效 (不依賴外部音檔) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- 引入 Google Fonts 圓體字型，適合小朋友閱讀 -->
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Zen Maru Gothic', sans-serif;
+            background-color: #FFF0F5;
+            background-image: radial-gradient(#FFC0CB 2px, transparent 2px);
+            background-size: 24px 24px;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* 可愛果凍按鈕動畫 */
+        .kawaii-btn {
+            transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease;
+            box-shadow: 0 4px 0 #E11D48;
+        }
+        .kawaii-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 0px 0 #E11D48;
+        }
+
+        .kawaii-btn-blue {
+            box-shadow: 0 4px 0 #0284C7;
+        }
+        .kawaii-btn-blue:active {
+            transform: translateY(4px);
+            box-shadow: 0 0px 0 #0284C7;
+        }
+
+        .kawaii-btn-amber {
+            box-shadow: 0 4px 0 #D97706;
+        }
+        .kawaii-btn-amber:active {
+            transform: translateY(4px);
+            box-shadow: 0 0px 0 #D97706;
+        }
+
+        /* 飄浮動畫 */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        /* 蝴蝶結裝飾框 */
+        .kitty-card {
+            border: 4px solid #FF69B4;
+            border-radius: 28px;
+            background: rgba(255, 255, 255, 0.95);
+            box-shadow: 0 8px 20px rgba(255, 105, 180, 0.2);
+        }
+
+        /* 隱藏滾動條但保持可滾動 */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-24 text-stone-700">
+
+    <!-- 頂部標題與狀態列 -->
+    <header class="sticky top-0 z-30 bg-pink-500 text-white shadow-lg rounded-b-3xl px-4 py-3 border-b-4 border-pink-600">
+        <div class="max-w-2xl mx-auto flex flex-col gap-2">
+            <!-- 標題區 -->
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <!-- 內嵌可愛 Kitty SVG 頭像 -->
+                    <div class="w-12 h-12 bg-white rounded-full p-1 shadow-inner flex items-center justify-center animate-float">
+                        <svg viewBox="0 0 100 85" class="w-10 h-10">
+                            <!-- 貓耳 -->
+                            <path d="M18 35 L12 10 L36 22 Z" fill="#FFFFFF" stroke="#333" stroke-width="4" stroke-linejoin="round"/>
+                            <path d="M82 35 L88 10 L64 22 Z" fill="#FFFFFF" stroke="#333" stroke-width="4" stroke-linejoin="round"/>
+                            <!-- 臉蛋 -->
+                            <ellipse cx="50" cy="48" rx="38" ry="28" fill="#FFFFFF" stroke="#333" stroke-width="4"/>
+                            <!-- 眼睛與鼻子 -->
+                            <ellipse cx="33" cy="50" rx="3.5" ry="5" fill="#333"/>
+                            <ellipse cx="67" cy="50" rx="3.5" ry="5" fill="#333"/>
+                            <ellipse cx="50" cy="56" rx="4.5" ry="3" fill="#FACC15" stroke="#333" stroke-width="2"/>
+                            <!-- 鬍鬚 -->
+                            <line x1="8" y1="45" x2="20" y2="47" stroke="#333" stroke-width="3" stroke-linecap="round"/>
+                            <line x1="6" y1="53" x2="19" y2="53" stroke="#333" stroke-width="3" stroke-linecap="round"/>
+                            <line x1="10" y1="61" x2="21" y2="59" stroke="#333" stroke-width="3" stroke-linecap="round"/>
+                            <line x1="92" y1="45" x2="80" y2="47" stroke="#333" stroke-width="3" stroke-linecap="round"/>
+                            <line x1="94" y1="53" x2="81" y2="53" stroke="#333" stroke-width="3" stroke-linecap="round"/>
+                            <line x1="90" y1="61" x2="79" y2="59" stroke="#333" stroke-width="3" stroke-linecap="round"/>
+                            <!-- 經典紅蝴蝶結 -->
+                            <path d="M62 18 C54 10, 48 24, 62 26 C52 34, 64 40, 70 30 C78 40, 88 30, 78 24 C88 16, 78 8, 70 18 Z" fill="#F43F5E" stroke="#333" stroke-width="3"/>
+                            <circle cx="70" cy="24" r="5" fill="#F43F5E" stroke="#333" stroke-width="3"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-xl sm:text-2xl font-black tracking-wide drop-shadow">Hello Kitty 乖寶寶樂園</h1>
+                        <p class="text-xs text-pink-100 font-bold">每天進步一點點！</p>
+                    </div>
+                </div>
+                <!-- 重置按鈕 -->
+                <button onclick="openResetModal()" class="bg-pink-600 hover:bg-pink-700 text-xs px-3 py-1.5 rounded-full font-bold border border-pink-300 transition">
+                    重新開始
+                </button>
+            </div>
+
+            <!-- 點數與零用錢儀表板 -->
+            <div class="grid grid-cols-2 gap-3 mt-1">
+                <!-- 目前點數 -->
+                <div class="bg-white text-pink-600 rounded-2xl px-3 py-2 flex items-center justify-between shadow-inner border-2 border-pink-200">
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-2xl">🎀</span>
+                        <span class="font-bold text-sm sm:text-base">我的點數</span>
+                    </div>
+                    <div class="text-2xl sm:text-3xl font-black text-rose-500" id="display-points">0 <span class="text-sm">點</span></div>
+                </div>
+
+                <!-- 存錢筒零用錢 -->
+                <div class="bg-amber-50 text-amber-700 rounded-2xl px-3 py-2 flex items-center justify-between shadow-inner border-2 border-amber-300">
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-2xl">💰</span>
+                        <span class="font-bold text-sm sm:text-base">存錢筒</span>
+                    </div>
+                    <div class="text-2xl sm:text-3xl font-black text-amber-500" id="display-money">30 <span class="text-sm">元</span></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主內容區 -->
+    <main class="max-w-2xl mx-auto px-4 pt-5">
+
+        <!-- 遊戲分類導覽標籤 (Tabs) -->
+        <div class="flex overflow-x-auto no-scrollbar gap-2 pb-3 mb-4 justify-start sm:justify-center">
+            <button onclick="switchTab('habits')" id="tab-habits" class="tab-btn whitespace-nowrap px-4 py-2.5 rounded-2xl font-black text-sm sm:text-base bg-pink-500 text-white shadow-md border-2 border-pink-600 transition">
+                🌟 好習慣約定
+            </button>
+            <button onclick="switchTab('plus')" id="tab-plus" class="tab-btn whitespace-nowrap px-4 py-2.5 rounded-2xl font-black text-sm sm:text-base bg-white text-pink-600 border-2 border-pink-300 transition">
+                💖 加點行為
+            </button>
+            <button onclick="switchTab('minus')" id="tab-minus" class="tab-btn whitespace-nowrap px-4 py-2.5 rounded-2xl font-black text-sm sm:text-base bg-white text-pink-600 border-2 border-pink-300 transition">
+                💦 扣點行為
+            </button>
+            <button onclick="switchTab('rewards')" id="tab-rewards" class="tab-btn whitespace-nowrap px-4 py-2.5 rounded-2xl font-black text-sm sm:text-base bg-white text-pink-600 border-2 border-pink-300 transition">
+                🎁 小小獎勵
+            </button>
+            <button onclick="switchTab('money')" id="tab-money" class="tab-btn whitespace-nowrap px-4 py-2.5 rounded-2xl font-black text-sm sm:text-base bg-white text-amber-600 border-2 border-amber-300 transition">
+                🪙 零用錢規則
+            </button>
+        </div>
+
+        <!-- ==================== 1. 好習慣約定 ==================== -->
+        <section id="section-habits" class="game-section space-y-5">
+            <!-- 挑戰任務 -->
+            <div class="kitty-card p-5">
+                <div class="flex items-center justify-center gap-2 bg-rose-500 text-white py-1.5 px-4 rounded-full w-fit mx-auto mb-4 shadow">
+                    <span>🍓</span>
+                    <h2 class="font-black text-lg">挑戰任務</h2>
+                    <span>🍓</span>
+                </div>
+                <p class="text-center text-xs sm:text-sm text-rose-500 font-bold mb-4">每項完成 +1 點，未完成不扣點喔！</p>
+
+                <div class="space-y-3">
+                    <!-- 任務 1 -->
+                    <div class="bg-pink-50 border-2 border-pink-200 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <span class="text-3xl bg-white p-2 rounded-2xl shadow-sm">🍚</span>
+                            <div>
+                                <h3 class="font-black text-base sm:text-lg text-stone-800">30分鐘內吃完飯</h3>
+                                <p class="text-xs text-stone-500 font-bold">約定的一餐乖乖吃完</p>
+                            </div>
+                        </div>
+                        <button onclick="changePoints(1, '30分鐘內吃完飯', '太棒了！按時吃飯身體壯壯！')" class="kawaii-btn bg-rose-500 hover:bg-rose-600 text-white font-black px-4 py-2.5 rounded-2xl text-sm sm:text-base shrink-0">
+                            完成 +1點
+                        </button>
+                    </div>
+
+                    <!-- 任務 2 -->
+                    <div class="bg-pink-50 border-2 border-pink-200 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <span class="text-3xl bg-white p-2 rounded-2xl shadow-sm">⏰</span>
+                            <div>
+                                <h3 class="font-black text-base sm:text-lg text-stone-800">叫3次內起床，不賴床</h3>
+                                <p class="text-xs text-stone-500 font-bold">精神滿滿迎接每一天</p>
+                            </div>
+                        </div>
+                        <button onclick="changePoints(1, '不賴床準時起床', '哇！你是早起小超人！')" class="kawaii-btn bg-rose-500 hover:bg-rose-600 text-white font-black px-4 py-2.5 rounded-2xl text-sm sm:text-base shrink-0">
+                            完成 +1點
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 平日必做任務 -->
+            <div class="kitty-card p-5">
+                <div class="flex items-center justify-center gap-2 bg-rose-500 text-white py-1.5 px-4 rounded-full w-fit mx-auto mb-3 shadow">
+                    <span>🍓</span>
+                    <h2 class="font-black text-lg">平日必做任務</h2>
+                    <span>🍓</span>
+                </div>
+                <p class="text-center text-xs sm:text-sm text-stone-600 font-bold mb-4">
+                    先點選勾勾確認完成，三項全部完成 <span class="text-rose-500 font-black">+1點</span>！(若有未完成當天扣1點)
+                </p>
+
+                <!-- 三個可勾選的任務卡片 -->
+                <div class="grid grid-cols-3 gap-2.5 mb-4" id="daily-tasks-grid">
+                    <button onclick="toggleDailyTask(0)" id="daily-task-0" class="daily-task-card bg-pink-50 border-2 border-pink-200 rounded-2xl p-3 flex flex-col items-center text-center transition">
+                        <span class="text-3xl mb-1">🍽️</span>
+                        <span class="font-black text-xs sm:text-sm text-stone-800">餐具放洗碗槽</span>
+                        <span class="mt-2 text-xs font-bold px-2 py-0.5 rounded-full bg-white text-pink-400 border border-pink-200 status-badge">未完成</span>
+                    </button>
+
+                    <button onclick="toggleDailyTask(1)" id="daily-task-1" class="daily-task-card bg-pink-50 border-2 border-pink-200 rounded-2xl p-3 flex flex-col items-center text-center transition">
+                        <span class="text-3xl mb-1">👟</span>
+                        <span class="font-black text-xs sm:text-sm text-stone-800">鞋子擺整齊</span>
+                        <span class="mt-2 text-xs font-bold px-2 py-0.5 rounded-full bg-white text-pink-400 border border-pink-200 status-badge">未完成</span>
+                    </button>
+
+                    <button onclick="toggleDailyTask(2)" id="daily-task-2" class="daily-task-card bg-pink-50 border-2 border-pink-200 rounded-2xl p-3 flex flex-col items-center text-center transition">
+                        <span class="text-3xl mb-1">📒</span>
+                        <span class="font-black text-xs sm:text-sm text-stone-800">聯絡簿放桌上</span>
+                        <span class="mt-2 text-xs font-bold px-2 py-0.5 rounded-full bg-white text-pink-400 border border-pink-200 status-badge">未完成</span>
+                    </button>
+                </div>
+
+                <!-- 結算按鈕 -->
+                <div class="flex flex-col sm:flex-row gap-2.5 justify-center">
+                    <button onclick="settleDailyTasks()" class="kawaii-btn bg-pink-500 hover:bg-pink-600 text-white font-black py-3 px-6 rounded-2xl text-base flex-1">
+                        ✨ 結算今日必做任務
+                    </button>
+                    <button onclick="weekendRest()" class="bg-amber-100 hover:bg-amber-200 text-amber-800 border-2 border-amber-300 font-black py-3 px-4 rounded-2xl text-sm">
+                        🎉 週六/日免做
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 2. 加點行為 ==================== -->
+        <section id="section-plus" class="game-section hidden space-y-4">
+            <div class="kitty-card p-5">
+                <div class="flex items-center justify-center gap-2 bg-rose-500 text-white py-1.5 px-4 rounded-full w-fit mx-auto mb-2 shadow">
+                    <span>🍓</span>
+                    <h2 class="font-black text-lg">Hello Kitty 加點行為</h2>
+                    <span>🍓</span>
+                </div>
+                <div class="bg-amber-100 border border-amber-300 rounded-xl py-1.5 px-3 text-center mb-4">
+                    <p class="text-xs sm:text-sm font-black text-amber-800">
+                        做到這些好棒的行為就可以獲得點數喔！(今天已加點：<span id="daily-plus-count" class="text-rose-600 text-base">0</span> / 5 點)
+                    </p>
+                </div>
+
+                <div class="space-y-3" id="plus-list">
+                    <!-- 由 JS 動態生成加點項目 -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 3. 扣點行為 ==================== -->
+        <section id="section-minus" class="game-section hidden space-y-4">
+            <div class="kitty-card p-5 border-purple-400">
+                <div class="flex items-center justify-center gap-2 bg-purple-500 text-white py-1.5 px-4 rounded-full w-fit mx-auto mb-2 shadow">
+                    <span>🍓</span>
+                    <h2 class="font-black text-lg">Hello Kitty 扣點行為</h2>
+                    <span>🍓</span>
+                </div>
+                <p class="text-center text-xs sm:text-sm text-purple-600 font-bold mb-4">
+                    做了這些行為會扣點數喔！做錯沒關係，只要願意改正，下次就可以把點數賺回來！
+                </p>
+
+                <div class="space-y-3" id="minus-list">
+                    <!-- 由 JS 動態生成扣點項目 -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 4. 小小獎勵 ==================== -->
+        <section id="section-rewards" class="game-section hidden space-y-4">
+            <div class="kitty-card p-5">
+                <div class="flex items-center justify-center gap-2 bg-rose-500 text-white py-1.5 px-4 rounded-full w-fit mx-auto mb-2 shadow">
+                    <span>🍓</span>
+                    <h2 class="font-black text-lg">Hello Kitty 小小獎勵</h2>
+                    <span>🍓</span>
+                </div>
+                <p class="text-center text-xs sm:text-sm text-rose-500 font-bold mb-4">
+                    用努力存下來的點數，換喜歡的小獎勵吧！兌換後會扣除對應點數喔。
+                </p>
+
+                <div class="space-y-3" id="rewards-list">
+                    <!-- 由 JS 動態生成獎勵項目 -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 5. 零用錢規則 ==================== -->
+        <section id="section-money" class="game-section hidden space-y-4">
+            <div class="kitty-card p-5 border-amber-400">
+                <div class="flex items-center justify-center gap-2 bg-amber-500 text-white py-1.5 px-4 rounded-full w-fit mx-auto mb-3 shadow">
+                    <span>🍓</span>
+                    <h2 class="font-black text-lg">Hello Kitty 零用錢規則</h2>
+                    <span>🍓</span>
+                </div>
+
+                <!-- 每週發放按鈕 -->
+                <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 text-center mb-4">
+                    <p class="text-sm font-black text-amber-800 mb-2">學會管理零用錢，你就是小小理財家！</p>
+                    <button onclick="receiveWeeklyAllowance()" class="kawaii-btn-amber bg-amber-400 hover:bg-amber-500 text-amber-950 font-black px-5 py-2.5 rounded-2xl text-sm sm:text-base">
+                        💵 領取本週零用錢 (+30元)
+                    </button>
+                </div>
+
+                <!-- 用途選擇區 (模擬花錢) -->
+                <h3 class="font-black text-center text-pink-600 mb-2">🎀 用途可以自己決定 (點選購買練習) 🎀</h3>
+                <div class="grid grid-cols-3 sm:grid-cols-5 gap-2 mb-5">
+                    <button onclick="openSpendModal('飲料', '🥤')" class="bg-pink-50 hover:bg-pink-100 border-2 border-pink-200 rounded-2xl p-2.5 flex flex-col items-center transition active:scale-95">
+                        <span class="text-3xl mb-1">🥤</span>
+                        <span class="font-black text-xs text-stone-700">飲料</span>
+                    </button>
+                    <button onclick="openSpendModal('零食', '🍪')" class="bg-pink-50 hover:bg-pink-100 border-2 border-pink-200 rounded-2xl p-2.5 flex flex-col items-center transition active:scale-95">
+                        <span class="text-3xl mb-1">🍪</span>
+                        <span class="font-black text-xs text-stone-700">零食</span>
+                    </button>
+                    <button onclick="openSpendModal('扭蛋', '🔮')" class="bg-pink-50 hover:bg-pink-100 border-2 border-pink-200 rounded-2xl p-2.5 flex flex-col items-center transition active:scale-95">
+                        <span class="text-3xl mb-1">🔮</span>
+                        <span class="font-black text-xs text-stone-700">扭蛋</span>
+                    </button>
+                    <button onclick="openSpendModal('小玩具', '🚗')" class="bg-pink-50 hover:bg-pink-100 border-2 border-pink-200 rounded-2xl p-2.5 flex flex-col items-center transition active:scale-95">
+                        <span class="text-3xl mb-1">🚗</span>
+                        <span class="font-black text-xs text-stone-700">小玩具</span>
+                    </button>
+                    <button onclick="openSpendModal('想買的東西', '🛍️')" class="bg-pink-50 hover:bg-pink-100 border-2 border-pink-200 rounded-2xl p-2.5 flex flex-col items-center col-span-2 sm:col-span-1 transition active:scale-95">
+                        <span class="text-3xl mb-1">🛍️</span>
+                        <span class="font-black text-xs text-stone-700">其他東西</span>
+                    </button>
+                </div>
+
+                <!-- 我們的約定 -->
+                <div class="bg-rose-50 border-2 border-rose-200 rounded-2xl p-4 space-y-2">
+                    <h4 class="font-black text-rose-600 text-center mb-2">🍓 我們的約定 🍓</h4>
+                    <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-stone-700">
+                        <span class="bg-rose-500 text-white w-5 h-5 rounded-full flex items-center justify-center text-xs shrink-0">1</span>
+                        <span>每週固定發放 30 元。</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-stone-700">
+                        <span class="bg-rose-500 text-white w-5 h-5 rounded-full flex items-center justify-center text-xs shrink-0">2</span>
+                        <span>想花就花，想存就存，自己決定。</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-stone-700">
+                        <span class="bg-rose-500 text-white w-5 h-5 rounded-full flex items-center justify-center text-xs shrink-0">3</span>
+                        <span>花完就沒有囉，要等下週。</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-stone-700">
+                        <span class="bg-rose-500 text-white w-5 h-5 rounded-full flex items-center justify-center text-xs shrink-0">4</span>
+                        <span>爸爸媽媽不另外補錢。</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 乖寶寶紀錄本 (歷史紀錄) -->
+        <section class="mt-6 kitty-card p-4">
+            <div class="flex items-center justify-between mb-2">
+                <h3 class="font-black text-pink-600 text-sm sm:text-base flex items-center gap-1.5">
+                    <span>📖</span> 今天的乖寶寶紀錄本
+                </h3>
+                <span class="text-xs text-stone-400 font-bold">自動儲存進度</span>
+            </div>
+            <div id="history-log" class="max-h-36 overflow-y-auto space-y-1.5 text-xs sm:text-sm pr-1">
+                <p class="text-stone-400 text-center py-2">還沒有紀錄喔，快去完成任務吧！</p>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 自訂可愛彈出訊息框 (取代 alert) -->
+    <div id="kawaii-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-xs p-4">
+        <div class="bg-white border-4 border-pink-400 rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl transform transition-all scale-95" id="kawaii-modal-box">
+            <div id="modal-emoji" class="text-5xl mb-3 animate-bounce">🎀</div>
+            <h3 id="modal-title" class="text-xl font-black text-pink-600 mb-2">太棒了！</h3>
+            <p id="modal-desc" class="text-sm font-bold text-stone-600 mb-5 leading-relaxed">獲得 1 點獎勵！</p>
+            <button onclick="closeModal()" class="kawaii-btn bg-pink-500 hover:bg-pink-600 text-white font-black w-full py-3 rounded-2xl text-base">
+                好耶！知道了 💖
+            </button>
+        </div>
+    </div>
+
+    <!-- 花費零用錢輸入彈窗 -->
+    <div id="spend-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-xs p-4">
+        <div class="bg-white border-4 border-amber-400 rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl">
+            <div id="spend-emoji" class="text-5xl mb-2">🥤</div>
+            <h3 class="text-xl font-black text-amber-600 mb-1">購買<span id="spend-item-name">飲料</span></h3>
+            <p class="text-xs font-bold text-stone-500 mb-4">目前存錢筒有 <span id="spend-current-money" class="text-amber-600 font-black">30</span> 元，請問花多少元？</p>
+            
+            <!-- 快速金額按鈕 -->
+            <div class="grid grid-cols-4 gap-2 mb-4">
+                <button onclick="confirmSpend(5)" class="bg-amber-100 hover:bg-amber-200 text-amber-900 font-black py-2 rounded-xl border border-amber-300">5元</button>
+                <button onclick="confirmSpend(10)" class="bg-amber-100 hover:bg-amber-200 text-amber-900 font-black py-2 rounded-xl border border-amber-300">10元</button>
+                <button onclick="confirmSpend(15)" class="bg-amber-100 hover:bg-amber-200 text-amber-900 font-black py-2 rounded-xl border border-amber-300">15元</button>
+                <button onclick="confirmSpend(20)" class="bg-amber-100 hover:bg-amber-200 text-amber-900 font-black py-2 rounded-xl border border-amber-300">20元</button>
+            </div>
+
+            <div class="flex gap-2">
+                <button onclick="closeSpendModal()" class="bg-stone-200 hover:bg-stone-300 text-stone-700 font-black flex-1 py-2.5 rounded-2xl text-sm">
+                    先不買了
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 重置確認彈窗 (取代 confirm) -->
+    <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-xs p-4">
+        <div class="bg-white border-4 border-rose-400 rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl">
+            <div class="text-5xl mb-2">🔄</div>
+            <h3 class="text-xl font-black text-rose-600 mb-2">要重新開始嗎？</h3>
+            <p class="text-sm font-bold text-stone-600 mb-5">點數會歸零，零用錢會恢復成 30 元喔！</p>
+            <div class="flex gap-3">
+                <button onclick="closeResetModal()" class="bg-stone-200 hover:bg-stone-300 text-stone-700 font-black flex-1 py-2.5 rounded-2xl">
+                    取消
+                </button>
+                <button onclick="confirmReset()" class="kawaii-btn bg-rose-500 hover:bg-rose-600 text-white font-black flex-1 py-2.5 rounded-2xl">
+                    確定重置
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 遊戲資料設定 ====================
+        const plusBehaviors = [
+            { title: '整天主動收拾', desc: '玩具玩完自己收好', pts: 1, icon: '🧸' },
+            { title: '主動幫忙家事', desc: '擦桌子、拿衣服、倒垃圾……', pts: 1, icon: '🧹' },
+            { title: '情緒來了願意深呼吸', desc: '用說的，不是一直哭', pts: 1, icon: '🌬️' },
+            { title: '分享玩具或零食', desc: '大方跟家人朋友一起玩', pts: 1, icon: '🍪' },
+            { title: '自己完成原本需要大人幫忙的事', desc: '穿衣服、收書包真獨立', pts: 1, icon: '🎒' },
+            { title: '對別人有禮貌、主動說謝謝', desc: '當個有禮貌的小天使', pts: 1, icon: '🙏' }
+        ];
+
+        const minusBehaviors = [
+            { title: '故意亂丟玩具', desc: '要愛惜玩具喔', pts: -1, icon: '🎲' },
+            { title: '提醒很多次都不收', desc: '聽到提醒要趕快行動', pts: -1, icon: '📦' },
+            { title: '一直哭鬧、不願意溝通', desc: '深呼吸慢慢說出來', pts: -1, icon: '😭' },
+            { title: '打人、推人', desc: '不可以動手傷害別人', pts: -2, icon: '🚫' },
+            { title: '故意說謊', desc: '誠實才是乖寶寶', pts: -2, icon: '🤥' },
+            { title: '故意破壞東西', desc: '要好好愛護物品', pts: -2, icon: '💔' }
+        ];
+
+        const rewardItems = [
+            { title: '任選零食餅乾', desc: '挑選喜歡的小點心', cost: 1, icon: '🍘' },
+            { title: '玩現在的史萊姆 30分鐘', desc: '開心捏捏史萊姆', cost: 1, icon: '🫧' },
+            { title: '泡澡玩洗澡球', desc: '香香泡泡浴時光', cost: 3, icon: '🛁' },
+            { title: '吃冰淇淋', desc: '甜甜涼涼好滋味', cost: 3, icon: '🍦' },
+            { title: '做小點心', desc: '一起動手烘焙樂', cost: 3, icon: '🧁' }
+        ];
+
+        // ==================== 遊戲狀態 ====================
+        let state = {
+            points: 0,
+            money: 30,
+            dailyPlusCount: 0,
+            dailyTasks: [false, false, false],
+            logs: []
+        };
+
+        let currentSpendItem = { name: '', icon: '' };
+
+        // ==================== 音效合成器 (Tone.js) ====================
+        function playSound(type) {
+            try {
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                const synth = new Tone.Synth({
+                    oscillator: { type: 'triangle' },
+                    envelope: { attack: 0.01, decay: 0.1, sustain: 0.1, release: 0.3 }
+                }).toDestination();
+
+                const now = Tone.now();
+                if (type === 'plus') {
+                    // 開心上揚音效
+                    synth.triggerAttackRelease('C5', '16n', now);
+                    synth.triggerAttackRelease('E5', '16n', now + 0.08);
+                    synth.triggerAttackRelease('G5', '8n', now + 0.16);
+                } else if (type === 'minus') {
+                    // 低沉提醒音效
+                    synth.triggerAttackRelease('E4', '8n', now);
+                    synth.triggerAttackRelease('C4', '4n', now + 0.15);
+                } else if (type === 'reward') {
+                    // 兌換成功華麗音效
+                    synth.triggerAttackRelease('C5', '16n', now);
+                    synth.triggerAttackRelease('E5', '16n', now + 0.07);
+                    synth.triggerAttackRelease('G5', '16n', now + 0.14);
+                    synth.triggerAttackRelease('C6', '4n', now + 0.21);
+                } else if (type === 'click') {
+                    synth.triggerAttackRelease('A5', '32n', now);
+                }
+            } catch (e) {
+                // 忽略瀏覽器自動播放限制錯誤
+            }
+        }
+
+        // ==================== 初始化與儲存 ====================
+        function loadState() {
+            const saved = localStorage.getItem('helloKittyKidsGame_v1');
+            if (saved) {
+                try {
+                    state = JSON.parse(saved);
+                } catch (e) {}
+            }
+            renderLists();
+            updateUI();
+        }
+
+        function saveState() {
+            localStorage.setItem('helloKittyKidsGame_v1', JSON.stringify(state));
+        }
+
+        // ==================== 渲染列表項目 ====================
+        function renderLists() {
+            // 1. 加點行為列表
+            const plusContainer = document.getElementById('plus-list');
+            plusContainer.innerHTML = plusBehaviors.map((item) => `
+                <div class="bg-pink-50 border-2 border-pink-200 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <span class="text-3xl bg-white p-2 rounded-2xl shadow-sm">${item.icon}</span>
+                        <div>
+                            <h3 class="font-black text-base text-stone-800">${item.title}</h3>
+                            <p class="text-xs text-stone-500 font-bold">${item.desc}</p>
+                        </div>
+                    </div>
+                    <button onclick="handlePlusBehavior('${item.title}')" class="kawaii-btn bg-rose-500 hover:bg-rose-600 text-white font-black px-4 py-2.5 rounded-2xl text-sm shrink-0">
+                        +${item.pts} 點
+                    </button>
+                </div>
+            `).join('');
+
+            // 2. 扣點行為列表
+            const minusContainer = document.getElementById('minus-list');
+            minusContainer.innerHTML = minusBehaviors.map((item) => `
+                <div class="bg-purple-50 border-2 border-purple-200 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <span class="text-3xl bg-white p-2 rounded-2xl shadow-sm">${item.icon}</span>
+                        <div>
+                            <h3 class="font-black text-base text-stone-800">${item.title}</h3>
+                            <p class="text-xs text-stone-500 font-bold">${item.desc}</p>
+                        </div>
+                    </div>
+                    <button onclick="changePoints(${item.pts}, '${item.title}', '做錯沒關係，下次記得改正就會把點數賺回來喔！')" class="kawaii-btn-blue bg-purple-500 hover:bg-purple-600 text-white font-black px-4 py-2.5 rounded-2xl text-sm shrink-0" style="box-shadow: 0 4px 0 #6B21A8;">
+                        ${item.pts} 點
+                    </button>
+                </div>
+            `).join('');
+
+            // 3. 小小獎勵列表
+            const rewardsContainer = document.getElementById('rewards-list');
+            rewardsContainer.innerHTML = rewardItems.map((item) => `
+                <div class="bg-amber-50/70 border-2 border-pink-200 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <span class="text-3xl bg-white p-2 rounded-2xl shadow-sm">${item.icon}</span>
+                        <div>
+                            <h3 class="font-black text-base text-stone-800">${item.title}</h3>
+                            <p class="text-xs text-stone-500 font-bold">${item.desc}</p>
+                        </div>
+                    </div>
+                    <button onclick="redeemReward(${item.cost}, '${item.title}', '${item.icon}')" class="kawaii-btn bg-pink-500 hover:bg-pink-600 text-white font-black px-4 py-2.5 rounded-2xl text-sm shrink-0">
+                        兌換 (${item.cost}點)
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        // ==================== 更新畫面數值 ====================
+        function updateUI() {
+            document.getElementById('display-points').innerHTML = `${state.points} <span class="text-sm">點</span>`;
+            document.getElementById('display-money').innerHTML = `${state.money} <span class="text-sm">元</span>`;
+            document.getElementById('daily-plus-count').textContent = state.dailyPlusCount;
+
+            // 更新平日必做任務卡片外觀
+            state.dailyTasks.forEach((done, idx) => {
+                const card = document.getElementById(`daily-task-${idx}`);
+                const badge = card.querySelector('.status-badge');
+                if (done) {
+                    card.classList.remove('bg-pink-50', 'border-pink-200');
+                    card.classList.add('bg-emerald-50', 'border-emerald-400', 'ring-2', 'ring-emerald-200');
+                    badge.textContent = '已完成 ✔';
+                    badge.classList.remove('text-pink-400', 'border-pink-200');
+                    badge.classList.add('bg-emerald-500', 'text-white', 'border-emerald-500');
+                } else {
+                    card.classList.add('bg-pink-50', 'border-pink-200');
+                    card.classList.remove('bg-emerald-50', 'border-emerald-400', 'ring-2', 'ring-emerald-200');
+                    badge.textContent = '未完成';
+                    badge.classList.add('text-pink-400', 'border-pink-200');
+                    badge.classList.remove('bg-emerald-500', 'text-white', 'border-emerald-500');
+                }
+            });
+
+            // 更新紀錄本
+            const logBox = document.getElementById('history-log');
+            if (state.logs.length === 0) {
+                logBox.innerHTML = `<p class="text-stone-400 text-center py-2">還沒有紀錄喔，快去完成任務吧！</p>`;
+            } else {
+                logBox.innerHTML = state.logs.map(log => `
+                    <div class="flex items-center justify-between bg-pink-50/60 px-3 py-1.5 rounded-xl border border-pink-100">
+                        <span class="font-bold text-stone-700">${log.text}</span>
+                        <span class="font-black ${log.color} shrink-0 ml-2">${log.badge}</span>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function addLog(text, badge, color = 'text-rose-500') {
+            const now = new Date();
+            const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            state.logs.unshift({ text: `[${timeStr}] ${text}`, badge, color });
+            if (state.logs.length > 20) state.logs.pop();
+        }
+
+        // ==================== 標籤切換 ====================
+        function switchTab(tabName) {
+            playSound('click');
+            document.querySelectorAll('.game-section').forEach(sec => sec.classList.add('hidden'));
+            document.getElementById(`section-${tabName}`).classList.remove('hidden');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-pink-500', 'text-white', 'border-pink-600', 'shadow-md');
+                btn.classList.add('bg-white', 'text-pink-600', 'border-pink-300');
+            });
+
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            activeBtn.classList.remove('bg-white', 'text-pink-600', 'border-pink-300', 'text-amber-600', 'border-amber-300');
+            activeBtn.classList.add('bg-pink-500', 'text-white', 'border-pink-600', 'shadow-md');
+        }
+
+        // ==================== 遊戲互動邏輯 ====================
+        // 1. 平日必做任務勾選
+        function toggleDailyTask(index) {
+            playSound('click');
+            state.dailyTasks[index] = !state.dailyTasks[index];
+            saveState();
+            updateUI();
+        }
+
+        // 結算平日必做任務
+        function settleDailyTasks() {
+            const allDone = state.dailyTasks.every(t => t === true);
+            if (allDone) {
+                changePoints(1, '完成三項平日必做任務', '太厲害了！餐具、鞋子、聯絡簿全部都做好了，獎勵 +1 點！');
+            } else {
+                changePoints(-1, '平日必做任務有項目未完成', '哎呀，還有任務沒完成喔！今天先扣 1 點，明天我們一起努力完成吧！');
+            }
+            // 重置勾選狀態供隔天使用
+            state.dailyTasks = [false, false, false];
+            saveState();
+            updateUI();
+        }
+
+        function weekendRest() {
+            playSound('plus');
+            state.dailyTasks = [false, false, false];
+            addLog('週六/日必做任務免做', '休息日', 'text-amber-500');
+            saveState();
+            updateUI();
+            showModal('🎉', '快樂週末休息日！', '週六、週日平日必做任務免做，不加點也不扣點喔！好好享受週末吧！');
+        }
+
+        // 2. 加點行為 (每日上限 5 點)
+        function handlePlusBehavior(title) {
+            if (state.dailyPlusCount >= 5) {
+                playSound('minus');
+                showModal('🌟', '今天已經集滿 5 點囉！', '加點行為每天最高可以獲得 5 點，你今天已經超級棒了，明天再繼續努力喔！');
+                return;
+            }
+            state.dailyPlusCount += 1;
+            changePoints(1, title, `你好棒！做到「${title}」，獲得 1 點獎勵！(今日已集 ${state.dailyPlusCount}/5 點)`);
+        }
+
+        // 3. 通用增減點數
+        function changePoints(delta, title, message) {
+            state.points = Math.max(0, state.points + delta); // 點數最低為 0
+            if (delta > 0) {
+                playSound('plus');
+                addLog(title, `+${delta} 點`, 'text-rose-500');
+                showModal('🎀', '恭喜獲得點數！', message);
+            } else {
+                playSound('minus');
+                addLog(title, `${delta} 點`, 'text-purple-600');
+                showModal('💦', '扣點小提醒', message);
+            }
+            saveState();
+            updateUI();
+        }
+
+        // 4. 兌換小小獎勵
+        function redeemReward(cost, title, icon) {
+            if (state.points < cost) {
+                playSound('minus');
+                showModal('🍓', '點數還不夠喔！', `兌換「${title}」需要 ${cost} 點，你目前有 ${state.points} 點，再完成幾個好習慣任務就能換囉！`);
+                return;
+            }
+            state.points -= cost;
+            playSound('reward');
+            addLog(`兌換獎勵：${title}`, `-${cost} 點`, 'text-amber-600');
+            saveState();
+            updateUI();
+            showModal(icon, '兌換成功！', `太開心了！你用 ${cost} 點兌換了「${title}」，快拿給爸爸媽媽看吧！`);
+        }
+
+        // 5. 零用錢管理
+        function receiveWeeklyAllowance() {
+            state.money += 30;
+            playSound('reward');
+            addLog('領取每週零用錢', '+30 元', 'text-amber-600');
+            saveState();
+            updateUI();
+            showModal('💰', '零用錢發放囉！', '存錢筒增加了 30 元！想花就花，想存就存，當個聰明的小小理財家！');
+        }
+
+        function openSpendModal(name, icon) {
+            playSound('click');
+            currentSpendItem = { name, icon };
+            document.getElementById('spend-item-name').textContent = name;
+            document.getElementById('spend-emoji').textContent = icon;
+            document.getElementById('spend-current-money').textContent = state.money;
+            const modal = document.getElementById('spend-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeSpendModal() {
+            const modal = document.getElementById('spend-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmSpend(amount) {
+            closeSpendModal();
+            if (state.money < amount) {
+                playSound('minus');
+                showModal('🐷', '存錢筒錢不夠囉！', `購買「${currentSpendItem.name}」需要 ${amount} 元，但存錢筒只剩下 ${state.money} 元。花完要等下週，爸爸媽媽不另外補錢喔！`);
+                return;
+            }
+            state.money -= amount;
+            playSound('plus');
+            addLog(`購買${currentSpendItem.name}`, `-${amount} 元`, 'text-amber-600');
+            saveState();
+            updateUI();
+            showModal(currentSpendItem.icon, '購買完成！', `你花了 ${amount} 元買了「${currentSpendItem.name}」，存錢筒還剩下 ${state.money} 元喔！`);
+        }
+
+        // ==================== 彈窗控制 ====================
+        function showModal(emoji, title, desc) {
+            document.getElementById('modal-emoji').textContent = emoji;
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-desc').textContent = desc;
+            const modal = document.getElementById('kawaii-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeModal() {
+            playSound('click');
+            const modal = document.getElementById('kawaii-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function openResetModal() {
+            playSound('click');
+            const modal = document.getElementById('reset-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeResetModal() {
+            const modal = document.getElementById('reset-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmReset() {
+            closeResetModal();
+            playSound('minus');
+            state = {
+                points: 0,
+                money: 30,
+                dailyPlusCount: 0,
+                dailyTasks: [false, false, false],
+                logs: []
+            };
+            saveState();
+            updateUI();
+            showModal('✨', '全部重新開始囉！', '點數已歸零，零用錢恢復為 30 元，加油集點吧！');
+        }
+
+        // 啟動遊戲
+        window.onload = loadState;
+    </script>
+</body>
+</html>
